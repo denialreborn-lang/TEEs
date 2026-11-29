@@ -71,6 +71,7 @@ class RootAuthorityClassifier {
     }
 
     private fun spkiToKey(base64Spki: String): PublicKey? {
+        if (base64Spki.isBlank()) return null
         return try {
             val der = Base64.decode(base64Spki.trim(), Base64.DEFAULT)
             val spec = X509EncodedKeySpec(der)
@@ -87,6 +88,7 @@ class RootAuthorityClassifier {
     }
 
     private fun certToKey(pemCert: String): PublicKey? {
+        if (pemCert.isBlank()) return null
         return try {
             val cf = CertificateFactory.getInstance("X.509")
             pemCert.byteInputStream(StandardCharsets.UTF_8).use { stream ->
@@ -101,7 +103,8 @@ class RootAuthorityClassifier {
         private const val GOOGLE_ROOT_RSA_SPKI = ""
         private const val GOOGLE_ROOT_EC_PEM = ""
         private const val AOSP_ROOT_EC_SPKI = ""
-        private const val AOSP_ROOT_RSA_SPKI = ""
+        private const val AOSP_ROOT_RSA_SPKI =
+            "MIGfMA0GCSqGSIb3DH9W9S6mSSBsGeiSstgsGdiREZupQbZf9C/VDoLmt5TRdSMfd5tjkWP/96r/C3JHTsAsQ+wzfNes7UA+jCigZtX3hwszl94OuE4TQKuvpSe/lWmgMdsGUmX4RFlXYfC78hdLt0GAZMAoDo9Sd47b0ke2RekZyOmLw9vCkT/X11DEHTVm+Vfkl5YLCazOkjWFmwIDAQAB"
         private const val KNOX_SAKV1_SPKI = ""
         private const val KNOX_SAKV2_SPKI = ""
         private const val KNOX_SAKMV1_SPKI = ""
