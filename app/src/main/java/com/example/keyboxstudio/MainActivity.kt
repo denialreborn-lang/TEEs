@@ -31,12 +31,11 @@ class MainActivity : ComponentActivity() {
 fun KeyboxStudioApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
 
-    // Latar belakang bergradasi halus agar efek refraksi & dispersi Liquid Glass terlihat jelas
     val backdropBrush = Brush.verticalGradient(
         colors = listOf(
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
             MaterialTheme.colorScheme.background,
-            MaterialTheme.colorScheme.tertiary.copy(alpha = 0.10f)
+            MaterialTheme.colorScheme.tertiary.copy(alpha = 0.18f)
         )
     )
 
@@ -45,7 +44,6 @@ fun KeyboxStudioApp() {
             .fillMaxSize()
             .background(backdropBrush)
     ) {
-        // Konten utama berada di belakang LiquidGlassBottomNav agar direfraksikan secara real-time
         when (selectedTab) {
             0 -> InspectorScreen()
             1 -> ProfilesScreen()
