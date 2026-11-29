@@ -10,7 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.keyboxstudio.R
-import com.qmdeve.liquidglass.widget.LiquidGlassTabBar
+import com.example.liquidglass.LiquidGlassTabBar
+import java.lang.reflect.Proxy
 
 @Composable
 fun LiquidGlassBottomNav(
@@ -30,20 +31,50 @@ fun LiquidGlassBottomNav(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT
                 )
-                setTabs(
-                    listOf(
-                        LiquidGlassTabBar.Tab("Inspector", R.drawable.ic_tab_inspector),
-                        LiquidGlassTabBar.Tab("Profiles", R.drawable.ic_tab_profiles)
-                    )
-                )
-                setOnTabSelectedListener { index ->
-                    onTabSelected(index)
+                enableAdaptiveTint = true
+
+                val inspectorTab = newTab().apply {
+                    text = "Inspector"
+                    setIcon(R.drawable.ic_tab_inspector)
+                }
+                val profilesTab = newTab().apply {
+                    text = "Profiles"
+                    setIcon(R.drawable.ic_tab_profiles)
+                }
+                addTab(inspectorTab)
+                addTab(profilesTab)
+
+                // Pasang listener tab secara aman sesuai versi rilis library
+                val listenerMethod = javaClass.methods.firstOrNull {
+                    it.name == "setOnTabSelectedListener" || it.name == "addOnTabSelectedListener"
+                }
+                if (listenerMethod != null && listenerMethod.parameterTypes.size == 1) {
+                    val listenerType = listenerMethod.parameterTypes[0]
+                    if (listenerType.isInterface) {
+                        val proxy = Proxy.newProxyInstance(
+                            listenerType.classLoader,
+                            arrayOf(listenerType)
+                        ) { _, method, args ->
+                            if (method.name == "onTabSelected" && !args.isNullOrEmpty()) {
+                                val firstArg = args[0]
+                                val pos = when (firstArg) {
+                                    is Int -> firstArg
+                                    else -> runCatching {
+                                        firstArg?.javaClass?.getMethod("getPosition")?.invoke(firstArg) as? Int
+                                    }.getOrNull()
+                                }
+                                if (pos != null) onTabSelected(pos)
+                            }
+                            null
+                        }
+                        listenerMethod.invoke(this, proxy)
+                    }
                 }
             }
         },
         update = { tabBar ->
             if (tabBar.selectedTabPosition != selectedTab) {
-                tabBar.selectTab(selectedTab)
+                tabBar.getTabAt(selectedTab)?.let { tabBar.selectTab(it) }
             }
         }
     )
