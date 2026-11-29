@@ -5,6 +5,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -12,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.keyboxstudio.model.ConfigProfile
+import com.example.keyboxstudio.ui.components.GlassHeaderToolbar
 import com.example.keyboxstudio.ui.components.PackagePickerDialog
 
 @Composable
@@ -40,51 +46,46 @@ fun ProfilesScreen(viewModel: ProfilesViewModel = viewModel()) {
         }
     }
 
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { showCreateDialog = true }) {
-                Text("+ Profil")
-            }
-        }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Profil Konfigurasi", style = MaterialTheme.typography.titleLarge)
-
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }
-                    ) {
-                        Text("Impor")
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            GlassHeaderToolbar(
+                title = "Profil Konfigurasi",
+                subtitle = "${profiles.size} profil tersimpan",
+                actions = {
+                    IconButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }) {
+                        Icon(Icons.Rounded.FileDownload, contentDescription = "Impor JSON", tint = MaterialTheme.colorScheme.primary)
                     }
-                    OutlinedButton(
+                    IconButton(
                         enabled = profiles.isNotEmpty(),
                         onClick = { exportLauncher.launch("keybox_profiles_backup.json") }
                     ) {
-                        Text("Ekspor")
+                        Icon(Icons.Rounded.FileUpload, contentDescription = "Ekspor JSON", tint = MaterialTheme.colorScheme.primary)
+                    }
+                    IconButton(onClick = { showCreateDialog = true }) {
+                        Icon(Icons.Rounded.Add, contentDescription = "Tambah Profil", tint = MaterialTheme.colorScheme.tertiary)
                     }
                 }
-            }
+            )
 
             if (profiles.isEmpty()) {
-                Text(
-                    text = "Belum ada profil tersimpan. Tekan '+ Profil' atau 'Impor' untuk memuat cadangan JSON.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(32.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Belum ada profil tersimpan. Ketuk ikon '+' di toolbar atas untuk membuat profil baru.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 110.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                     items(profiles, key = { it.id }) { profile ->
                         ProfileCard(
                             profile = profile,
@@ -98,6 +99,13 @@ fun ProfilesScreen(viewModel: ProfilesViewModel = viewModel()) {
                 }
             }
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 96.dp)
+        )
     }
 
     if (showCreateDialog) {
@@ -124,9 +132,15 @@ private fun ProfileCard(
     var newPackageInput by remember { mutableStateOf("") }
     var showPackagePicker by remember { mutableStateOf(false) }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f)
+        )
+    ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
@@ -215,41 +229,17 @@ private fun CreateProfileDialog(
         title = { Text("Profil Baru") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Nama Profil") },
-                    singleLine = true
-                )
-                OutlinedTextField(
-                    value = osPatch,
-                    onValueChange = { osPatch = it },
-                    label = { Text("OS Patch Level") },
-                    singleLine = true
-                )
-                OutlinedTextField(
-                    value = vendorPatch,
-                    onValueChange = { vendorPatch = it },
-                    label = { Text("Vendor Patch Level") },
-                    singleLine = true
-                )
-                OutlinedTextField(
-                    value = packages,
-                    onValueChange = { packages = it },
-                    label = { Text("Daftar Package (pisahkan baris/koma)") },
-                    minLines = 3
-                )
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nama Profil") }, singleLine = true)
+                OutlinedTextField(value = osPatch, onValueChange = { osPatch = it }, label = { Text("OS Patch Level") }, singleLine = true)
+                OutlinedTextField(value = vendorPatch, onValueChange = { vendorPatch = it }, label = { Text("Vendor Patch Level") }, singleLine = true)
+                OutlinedTextField(value = packages, onValueChange = { packages = it }, label = { Text("Daftar Package (pisahkan baris/koma)") }, minLines = 3)
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(name, osPatch, vendorPatch, packages) }) {
-                Text("Simpan")
-            }
+            Button(onClick = { onSave(name, osPatch, vendorPatch, packages) }) { Text("Simpan") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Batal")
-            }
+            TextButton(onClick = onDismiss) { Text("Batal") }
         }
     )
 }
